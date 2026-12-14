@@ -645,7 +645,10 @@ export async function runJob(
 let ticking = false;
 
 /** Runs every job whose cadence is due. Safe to call frequently; idempotent per schedule. */
-export async function runAllDueJobs(trigger: 'cron' | 'scheduler' = 'scheduler', force = false): Promise<{ ran: JobName[]; results: JobRunResult[] }> {
+export async function runAllDueJobs(
+  trigger: 'cron' | 'scheduler' | 'manual' = 'scheduler',
+  force = false,
+): Promise<{ ran: JobName[]; results: JobRunResult[] }> {
   if (ticking) return { ran: [], results: [] };
   ticking = true;
   const ran: JobName[] = [];

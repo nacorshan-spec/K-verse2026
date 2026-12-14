@@ -12,7 +12,11 @@ export class HttpError extends Error {
   }
 }
 
-export const fail = (status: number, message: string, details?: Record<string, string>): never => {
+export const fail: (status: number, message: string, details?: Record<string, string>) => never = (
+  status: number,
+  message: string,
+  details?: Record<string, string>,
+) => {
   throw new HttpError(status, message, details);
 };
 

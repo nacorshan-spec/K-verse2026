@@ -507,12 +507,12 @@ adminRouter.patch('/admin/applications/:id/status', async (req, res) => {
       [id, notes, actor.id],
     );
     await notifyUser(app.applicant_user_id, {
-      type: 'application_submitted',
+      type: 'application_status',
       title: 'Your company application is under review',
       body: `The K-ENTERTAINMENT team is reviewing your application for ${app.company_name}.`,
       link: '/dashboard/application',
     });
-    await logActivity(actor.id, 'application.under_review', 'company_application', id, null, req.ip);
+    await logActivity(actor.id, 'application.under_review', 'company_application', id, undefined, req.ip);
     return res.json({ ok: true, status: 'under_review' });
   }
 
@@ -1115,13 +1115,14 @@ adminRouter.patch('/admin/orders/:id/status', async (req, res) => {
   }
   if (order.status === next) fail(409, `Order is already ${next}`);
   const restock = req.body?.restock !== false;
-  let updated: Row;
+  let updated: Row | null = null;
   try {
     updated = await applyOrderStatus(order, next, actor.id, { restock });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Invalid order status change';
     fail(409, message);
   }
+  if (!updated) fail(409, 'Invalid order status change');
   if (order.buyer_user_id) {
     await notifyUser(String(order.buyer_user_id), {
       type: 'admin_notice',
@@ -1223,8 +1224,8 @@ adminRouter.post('/admin/jobs/:name/run', async (req, res) => {
   const name = String(req.params.name);
   if (!(JOB_NAMES as readonly string[]).includes(name)) fail(404, 'Unknown job');
   const result = await runJob(name as JobName, 'manual', actor.id);
-  await logActivity(actor.id, 'jobs.run', 'scheduled_jobs', name, { ok: result.ok }, req.ip);
-  res.json({ ok: result.ok, run: result });
+  await logActivity(actor.id, 'jobs.run', 'scheduled_jobs', name, { status: result.status }, req.ip);
+  res.json({ ok: result.status === 'success', run: result });
 });
 
 // ------------------------------------------------------------------ activity logs

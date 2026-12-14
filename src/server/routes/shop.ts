@@ -547,9 +547,11 @@ shopRouter.post('/shop/stripe/webhook', async (req, res) => {
   if (!verifyStripeSignature(raw, typeof signature === 'string' ? signature : undefined, secret!)) {
     fail(400, 'Invalid webhook signature');
   }
-  let event: Record<string, any>;
+  let event: Record<string, any> = {};
   try {
-    event = JSON.parse(raw.toString('utf8'));
+    const parsed = JSON.parse(raw.toString('utf8'));
+    if (!parsed || typeof parsed !== 'object') fail(400, 'Invalid webhook payload');
+    event = parsed as Record<string, any>;
   } catch {
     fail(400, 'Invalid webhook payload');
   }
