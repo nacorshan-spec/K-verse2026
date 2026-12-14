@@ -464,6 +464,20 @@ create table if not exists pages (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists email_outbox (
+  id uuid primary key,
+  to_email text not null,
+  subject text not null,
+  body_text text,
+  body_html text,
+  kind text,
+  status text not null default 'queued' check (status in ('queued','sent','failed','preview')),
+  error text,
+  meta jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists email_outbox_created_idx on email_outbox (created_at desc);
+
 create table if not exists activity_logs (
   id uuid primary key,
   user_id uuid references users(id) on delete set null,
