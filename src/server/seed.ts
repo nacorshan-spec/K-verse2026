@@ -748,7 +748,7 @@ export async function seedIfEmpty(): Promise<boolean> {
   // shares
   const sharePairs: Array<[string, string]> = [[postIds[0], fan2], [postIds[2], fan3]];
   for (const [postId, userId] of sharePairs) {
-    await insertRow('post_shares', { id: uuid(), post_id: postId, user_id: userId, channel: 'copy_link', created_at: ts });
+    await insertRow('post_shares', { id: uuid(), post_id: postId, user_id: userId, channel: 'link', created_at: ts });
   }
   for (let p = 0; p < postIds.length; p += 1) {
     const n = sharePairs.filter((s) => s[0] === postIds[p]).length;
@@ -770,7 +770,7 @@ export async function seedIfEmpty(): Promise<boolean> {
     category: 'Apparel',
     cover_media_id: shirtImg,
     inventory: 120,
-    status: 'published',
+    status: 'active',
     created_at: ts,
     updated_at: ts,
   });
@@ -785,7 +785,7 @@ export async function seedIfEmpty(): Promise<boolean> {
     category: 'Lightstick',
     cover_media_id: lightstickImg,
     inventory: 60,
-    status: 'published',
+    status: 'active',
     created_at: ts,
     updated_at: ts,
   });
@@ -800,7 +800,7 @@ export async function seedIfEmpty(): Promise<boolean> {
     category: 'Photobook',
     cover_media_id: photobookImg,
     inventory: 80,
-    status: 'published',
+    status: 'active',
     created_at: ts,
     updated_at: ts,
   });
@@ -828,6 +828,5 @@ export async function seedIfEmpty(): Promise<boolean> {
     updated_at: ts,
   });
 
-  await query('update companies set views = 0 where false');
   return true;
 }

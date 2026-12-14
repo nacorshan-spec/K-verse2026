@@ -210,14 +210,14 @@ export async function loadMediaBytes(media: Record<string, any>): Promise<{ buff
 
 const PUBLIC_MEDIA_SQL = `
   select 1
-   where exists (select 1 from companies c where c.status = 'approved' and c.id is not null and (c.logo_media_id = $1 or c.banner_media_id = $1 or c.featured_media_id = $1))
+   where exists (select 1 from companies c where c.status = 'approved' and c.id is not null and (c.logo_media_id = $1 or c.banner_media_id = $1))
       or exists (select 1 from artists a where a.status = 'published' and (a.profile_media_id = $1 or a.cover_media_id = $1))
       or exists (select 1 from groups g where g.status = 'published' and (g.logo_media_id = $1 or g.cover_media_id = $1))
       or exists (select 1 from releases r where r.status = 'published' and r.cover_media_id = $1)
       or exists (select 1 from announcements n where n.status = 'published' and n.cover_media_id = $1)
       or exists (select 1 from news n where n.status = 'published' and n.cover_media_id = $1)
       or exists (select 1 from events e where e.status = 'published' and e.cover_media_id = $1)
-      or exists (select 1 from products p where p.status = 'active' and p.image_media_id = $1)
+      or exists (select 1 from products p where p.status = 'active' and p.cover_media_id = $1)
       or exists (select 1 from profiles p where p.avatar_media_id = $1 or p.cover_media_id = $1)
       or exists (
         select 1 from post_media pm join community_posts cp on cp.id = pm.post_id
