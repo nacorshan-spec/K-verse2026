@@ -179,7 +179,7 @@ communityRouter.post('/community/posts', async (req, res) => {
     const cid = requireUuidParam(req.body.company_id, 'company_id');
     const access = user.companies.find((c) => c.companyId === cid);
     if (!access) fail(403, 'You cannot post as that company');
-    const canPost = user.isAdmin || access.memberRole === 'owner' || access.permissions.has('community');
+    const canPost = user.isAdmin || access!.memberRole === 'owner' || access!.permissions.has('community');
     if (!canPost) fail(403, 'Your company role cannot post on behalf of the company');
     companyId = cid;
   }

@@ -493,7 +493,7 @@ export async function seedIfEmpty(): Promise<boolean> {
   await insertRow('user_roles', { id: uuid(), user_id: novaOwner, role: 'company_owner', company_id: novaCompany, created_at: ts });
 
   const aetherMembers: string[] = [];
-  const aetherData: Array<[string, string, string, string]> = [
+  const aetherData: Array<[string, string, [string, string, string], string]> = [
     ['RYEON', 'Leader / Vocal', midnight, '2025-04-02'],
     ['SEHIN', 'Dance / Vocal', silver, '2025-04-02'],
     ['YUKI', 'Rap', pearl, '2025-04-02'],
