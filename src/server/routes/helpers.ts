@@ -112,15 +112,31 @@ export function publishingFields(body: Record<string, any>, scheduledColumn = 's
   return out;
 }
 
+const VIEW_TABLES: Record<string, string> = {
+  company: 'companies',
+  artist: 'artists',
+  group: '"groups"',
+  release: 'releases',
+  announcement: 'announcements',
+  news: 'news',
+  event: 'events',
+};
+
+/** Records a unique daily view per viewer and bumps the entity view counter. */
 export async function recordView(entityType: string, entityId: string, req: Request): Promise<void> {
   try {
     const viewer = req.user ? `u:${req.user.id}` : `ip:${(req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0] ?? req.ip ?? 'unknown'}`;
     const day = new Date().toISOString().slice(0, 10);
-    await query(
+    const inserted = await query(
       `insert into view_events (id, entity_type, entity_id, viewer_key, view_day)
-       values ($1, $2, $3, $4, $5) on conflict (entity_type, entity_id, viewer_key, view_day) do nothing`,
+       values ($1, $2, $3, $4, $5) on conflict (entity_type, entity_id, viewer_key, view_day) do nothing
+       returning id`,
       [crypto.randomUUID(), entityType, entityId, viewer.slice(0, 80), day],
     );
+    const table = VIEW_TABLES[entityType];
+    if (inserted.length > 0 && table) {
+      await query(`update ${table} set views = views + 1 where id = $1`, [entityId]);
+    }
   } catch {
     // analytics are best-effort
   }
