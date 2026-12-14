@@ -12,7 +12,7 @@ import { applicationsRouter } from './routes/applications.js';
 import { authRouter } from './routes/auth.js';
 import { communityRouter } from './routes/community.js';
 import { companyRouter } from './routes/company.js';
-import { mediaRouter, mediaContentRouter } from './routes/media.js';
+import { mediaRouter } from './routes/media.js';
 import { notificationsRouter } from './routes/notifications.js';
 import { publicRouter } from './routes/public.js';
 import { shopRouter } from './routes/shop.js';
@@ -117,7 +117,6 @@ app.use('/api', shopRouter);
 app.use('/api', adminRouter);
 app.use('/api', publicRouter);
 app.use('/api', mediaRouter);
-if (mediaContentRouter) app.use('/api', mediaContentRouter);
 
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'Endpoint not found' });
