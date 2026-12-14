@@ -25,7 +25,7 @@ const VIDEO_TYPES: Record<string, string> = {
 const IMAGE_LIMIT = 8 * 1024 * 1024;
 const VIDEO_LIMIT = 25 * 1024 * 1024;
 
-export const storageMode = (): 'supabase' | 'database' => (config.supabaseStorage ? 'supabase' : 'database');
+export const storageMode = (): 'supabase' | 'db' => (config.supabaseStorage ? 'supabase' : 'db');
 
 function sniffAllowed(file: UploadFile): { kind: 'image' | 'video'; ext: string } {
   const declared = (file.mimetype || '').toLowerCase().split(';')[0].trim();
@@ -104,13 +104,13 @@ export async function saveUploadMedia(file: UploadFile, options: SaveMediaOption
     return insertRow('media', {
       id,
       company_id: options.companyId ?? null,
-      uploader_id: options.uploaderId ?? null,
+      uploaded_by: options.uploaderId ?? null,
       kind,
       title: options.title ?? file.originalname.slice(0, 200),
       url: null,
       storage: 'supabase',
-      path,
-      original_name: file.originalname.slice(0, 250),
+      storage_path: path,
+      file_name: file.originalname.slice(0, 250),
       mime_type: contentType,
       size_bytes: file.buffer.length,
       folder,
@@ -121,13 +121,13 @@ export async function saveUploadMedia(file: UploadFile, options: SaveMediaOption
   const media = await insertRow('media', {
     id,
     company_id: options.companyId ?? null,
-    uploader_id: options.uploaderId ?? null,
+    uploaded_by: options.uploaderId ?? null,
     kind,
     title: options.title ?? file.originalname.slice(0, 200),
     url: null,
-    storage: 'database',
-    path: null,
-    original_name: file.originalname.slice(0, 250),
+    storage: 'db',
+    storage_path: null,
+    file_name: file.originalname.slice(0, 250),
     mime_type: contentType,
     size_bytes: file.buffer.length,
     folder,
@@ -145,13 +145,13 @@ export async function saveMediaLink(
   return insertRow('media', {
     id: uuid(),
     company_id: options.companyId ?? null,
-    uploader_id: options.uploaderId ?? null,
+    uploaded_by: options.uploaderId ?? null,
     kind: options.kind ?? 'video_link',
     title: (options.title ?? 'Video').slice(0, 200),
     url,
     storage: 'link',
-    path: null,
-    original_name: null,
+    storage_path: null,
+    file_name: null,
     mime_type: null,
     size_bytes: null,
     folder: 'links',
@@ -173,13 +173,13 @@ export async function storeGeneratedMedia(options: {
   await insertRow('media', {
     id,
     company_id: options.companyId ?? null,
-    uploader_id: options.uploaderId ?? null,
+    uploaded_by: options.uploaderId ?? null,
     kind: options.kind ?? 'image',
     title: options.title.slice(0, 200),
     url: null,
-    storage: 'database',
-    path: null,
-    original_name: `${slugify(options.title)}.svg`,
+    storage: 'db',
+    storage_path: null,
+    file_name: `${slugify(options.title)}.svg`,
     mime_type: 'image/svg+xml',
     size_bytes: buffer.length,
     folder: options.folder ?? 'artwork',
@@ -190,7 +190,7 @@ export async function storeGeneratedMedia(options: {
 }
 
 export async function loadMediaBytes(media: Record<string, any>): Promise<{ buffer: Buffer; contentType: string } | null> {
-  if (media.storage === 'database') {
+  if (media.storage === 'db') {
     const blob = await one<{ data: Uint8Array | Buffer | string }>('select data from media_blobs where media_id = $1', [media.id]);
     if (!blob) return null;
     let data = blob.data as any;
@@ -202,8 +202,8 @@ export async function loadMediaBytes(media: Record<string, any>): Promise<{ buff
     }
     return { buffer: data as Buffer, contentType: media.mime_type ?? 'application/octet-stream' };
   }
-  if (media.storage === 'supabase' && media.path) {
-    return supabaseDownload(media.path);
+  if (media.storage === 'supabase' && media.storage_path) {
+    return supabaseDownload(media.storage_path);
   }
   return null;
 }
