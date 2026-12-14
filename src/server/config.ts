@@ -8,6 +8,7 @@ export const config = {
   supabaseUrl: env('SUPABASE_URL').replace(/\/$/, ''),
   supabaseServiceKey: env('SUPABASE_SERVICE_ROLE_KEY'),
   supabaseBucket: env('SUPABASE_STORAGE_BUCKET', 'kverse-media'),
+  supabaseStorage: Boolean(env('SUPABASE_URL') && env('SUPABASE_SERVICE_ROLE_KEY')),
   cronSecret: env('CRON_SECRET'),
   resendApiKey: env('RESEND_API_KEY'),
   emailFrom: env('EMAIL_FROM', 'K-VERSE <onboarding@resend.dev>'),

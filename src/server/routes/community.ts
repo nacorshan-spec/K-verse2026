@@ -161,7 +161,10 @@ async function setPostMedia(postId: string, mediaIds: string[], userId: string) 
   for (const mediaId of mediaIds) {
     const m = await one('select id, uploaded_by from media where id = $1', [mediaId]);
     if (!m || m.uploaded_by !== userId) fail(400, 'Media attachment not available');
-    await insertRow('post_media', { id: uuid(), post_id: postId, media_id: mediaId, sort_order: i++ }, { onConflict: 'do nothing' });
+    await query(
+      'insert into post_media (id, post_id, media_id, sort_order) values ($1, $2, $3, $4) on conflict (post_id, media_id) do nothing',
+      [uuid(), postId, mediaId, i++],
+    );
   }
 }
 
@@ -176,7 +179,7 @@ communityRouter.post('/community/posts', async (req, res) => {
     const cid = requireUuidParam(req.body.company_id, 'company_id');
     const access = user.companies.find((c) => c.companyId === cid);
     if (!access) fail(403, 'You cannot post as that company');
-    const canPost = user.isAdmin || access.isOwner || access.permissions.postAsCompany;
+    const canPost = user.isAdmin || access.memberRole === 'owner' || access.permissions.has('community');
     if (!canPost) fail(403, 'Your company role cannot post on behalf of the company');
     companyId = cid;
   }
@@ -222,7 +225,7 @@ communityRouter.delete('/community/posts/:id', async (req, res) => {
   const id = requireUuidParam(req.params.id);
   const post = await one('select * from community_posts where id = $1', [id]);
   if (!post) fail(404, 'Post not found');
-  if (post!.author_user_id !== user.id && !user.isAdmin && !user.companies.some((c) => c.isOwner && c.companyId === post!.company_id)) {
+  if (post!.author_user_id !== user.id && !user.isAdmin && !user.companies.some((c) => c.memberRole === 'owner' && c.companyId === post!.company_id)) {
     fail(403, 'You cannot delete this post');
   }
   await query(`update community_posts set status = 'removed', updated_at = $1 where id = $2`, [now(), id]);
@@ -367,7 +370,7 @@ communityRouter.delete('/community/comments/:id', async (req, res) => {
   const comment = await one('select * from post_comments where id = $1', [id]);
   if (!comment) fail(404, 'Comment not found');
   const post = await one('select * from community_posts where id = $1', [comment!.post_id]);
-  const ownsCompany = Boolean(post?.company_id && user.companies.some((c) => c.isOwner && c.companyId === post.company_id));
+  const ownsCompany = Boolean(post?.company_id && user.companies.some((c) => c.memberRole === 'owner' && c.companyId === post.company_id));
   if (comment!.user_id !== user.id && !user.isAdmin && !ownsCompany) fail(403, 'You cannot delete this comment');
   await query(`update post_comments set status = 'removed', updated_at = $1 where id = $2`, [now(), id]);
   const counts = await recomputePostCounters(comment!.post_id);

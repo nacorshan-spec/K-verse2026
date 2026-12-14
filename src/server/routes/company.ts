@@ -203,7 +203,7 @@ companyRouter.post('/:companyId/artists', async (req, res) => {
   const stageName = strOrNull(b.stage_name, 160);
   if (!stageName) fail(400, 'Stage name is required', { stage_name: 'required' });
   const id = uuid();
-  const slug = await uniqueSlug('artists', strOr(b.slug, stageName), 'slug', 'and company_id = $1', [company.id]);
+  const slug = await uniqueSlug('artists', 'slug', strOr(b.slug, stageName), { column: 'company_id', value: company.id });
   const status = ['draft', 'published', 'archived'].includes(String(b.status)) ? String(b.status) : 'draft';
   const ts = now().toISOString();
   await insertRow('artists', {
@@ -343,7 +343,7 @@ companyRouter.post('/:companyId/groups', async (req, res) => {
   const name = strOrNull(b.name, 160);
   if (!name) fail(400, 'Group name is required', { name: 'required' });
   const id = uuid();
-  const slug = await uniqueSlug('groups', strOr(b.slug, name), 'slug', 'and company_id = $1', [company.id]);
+  const slug = await uniqueSlug('groups', 'slug', strOr(b.slug, name), { column: 'company_id', value: company.id });
   const status = ['draft', 'published', 'archived'].includes(String(b.status)) ? String(b.status) : 'draft';
   const ts = now().toISOString();
   await insertRow('groups', {
@@ -475,7 +475,7 @@ companyRouter.post('/:companyId/releases', async (req, res) => {
   const status = pub.status && ['draft', 'scheduled', 'published', 'archived'].includes(pub.status) ? pub.status : 'draft';
   if (status === 'scheduled' && !pub.scheduled_for) fail(400, 'Scheduled releases need a publish date and time', { scheduled_for: 'required' });
   const id = uuid();
-  const slug = await uniqueSlug('releases', strOr(b.slug, title), 'slug', 'and company_id = $1', [company.id]);
+  const slug = await uniqueSlug('releases', 'slug', strOr(b.slug, title), { column: 'company_id', value: company.id });
   const ts = now().toISOString();
   await insertRow('releases', {
     id,
@@ -604,7 +604,7 @@ function contentRouterFor(table: 'announcements' | 'news', permission: 'announce
     const status = pub.status && ['draft', 'scheduled', 'published', 'archived'].includes(pub.status) ? pub.status : 'draft';
     if (status === 'scheduled' && !pub.scheduled_for) fail(400, 'Scheduled content needs a publish date and time', { scheduled_for: 'required' });
     const id = uuid();
-    const slug = await uniqueSlug(table, strOr(b.slug, title), 'slug', 'and company_id = $1', [company.id]);
+    const slug = await uniqueSlug(table, 'slug', strOr(b.slug, title), { column: 'company_id', value: company.id });
     const ts = now().toISOString();
     await insertRow(table, {
       id,
@@ -612,7 +612,7 @@ function contentRouterFor(table: 'announcements' | 'news', permission: 'announce
       title,
       slug,
       content: strOr(b.content, ''),
-      excerpt: strOrNull(b.excerpt, 500) ?? strOr(b.content, '').slice(0, 220) || null,
+      excerpt: strOrNull(b.excerpt, 500) ?? (strOr(b.content, '').slice(0, 220) || null),
       cover_media_id: await optionalMedia(b.cover_media_id, company.id, 'Cover image'),
       category,
       author_user_id: req.user!.id,
@@ -722,7 +722,7 @@ companyRouter.post('/:companyId/events', async (req, res) => {
   const status = pub.status && ['draft', 'scheduled', 'published', 'cancelled', 'archived'].includes(pub.status) ? pub.status : 'draft';
   if (status === 'scheduled' && !pub.scheduled_for) fail(400, 'Scheduled events need a publish date and time', { scheduled_for: 'required' });
   const id = uuid();
-  const slug = await uniqueSlug('events', strOr(b.slug, title), 'slug', 'and company_id = $1', [company.id]);
+  const slug = await uniqueSlug('events', 'slug', strOr(b.slug, title), { column: 'company_id', value: company.id });
   const ts = now().toISOString();
   await insertRow('events', {
     id,

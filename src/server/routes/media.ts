@@ -31,6 +31,7 @@ export function mediaDto(m: Record<string, any>) {
 mediaRouter.post('/media/upload', upload.single('file'), async (req, res) => {
   const user = requireUser(req);
   if (!req.file) fail(400, 'Choose a file to upload');
+  const file = req.file!;
   const companyId = typeof req.body?.company_id === 'string' && req.body.company_id ? req.body.company_id : null;
   const folder = slugify(String(req.body?.folder ?? (companyId ? 'media' : 'profiles'))) || 'media';
   if (companyId) {
@@ -41,7 +42,7 @@ mediaRouter.post('/media/upload', upload.single('file'), async (req, res) => {
     fail(400, `Folder "${folder}" requires a company context`);
   }
   const media = await saveUploadMedia(
-    { buffer: req.file.buffer, originalname: req.file.originalname, mimetype: req.file.mimetype, size: req.file.size },
+    { buffer: file.buffer, originalname: file.originalname, mimetype: file.mimetype, size: file.size },
     { companyId, uploaderId: user.id, folder, title: typeof req.body?.title === 'string' ? req.body.title.slice(0, 200) : null },
   );
   await logActivity(user.id, 'media.upload', 'media', media.id, { folder, company_id: companyId }, req.ip);
@@ -176,8 +177,9 @@ mediaRouter.delete('/media/:id', async (req, res) => {
 mediaRouter.post('/media/upload-personal', upload.single('file'), async (req, res) => {
   const user = requireUser(req);
   if (!req.file) fail(400, 'Choose a file to upload');
+  const file = req.file!;
   const media = await saveUploadMedia(
-    { buffer: req.file.buffer, originalname: req.file.originalname, mimetype: req.file.mimetype, size: req.file.size },
+    { buffer: file.buffer, originalname: file.originalname, mimetype: file.mimetype, size: file.size },
     { uploaderId: user.id, folder: 'profiles', title: 'Uploaded file' },
   );
   res.status(201).json({ media: mediaDto(media) });

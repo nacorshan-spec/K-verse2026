@@ -93,8 +93,12 @@ export async function findByIdOrSlug(table: string, value: string, slugColumn = 
   return one(`select * from ${table} where ${slugColumn} = $1 limit 1`, [value]);
 }
 
-export function requireUuidParam(value: string): void {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) fail(400, 'Invalid identifier');
+export function requireUuidParam(value: unknown, field = 'id'): string {
+  const v = String(value ?? '');
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)) {
+    fail(400, 'Invalid identifier', { [field]: 'invalid' });
+  }
+  return v;
 }
 
 /** Common status/schedule rules for publishable editorial content. */
