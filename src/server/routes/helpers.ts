@@ -1,3 +1,4 @@
+import { logActivity } from '../auth.js';
 import multer from 'multer';
 import type { Request } from 'express';
 import { config, integrations } from '../config.js';
@@ -140,4 +141,15 @@ export async function recordView(entityType: string, entityId: string, req: Requ
   } catch {
     // analytics are best-effort
   }
+}
+
+/** Logs an activity for the currently authenticated request user. */
+export function logReq(
+  req: Request,
+  action: string,
+  entityType?: string | null,
+  entityId?: string | null,
+  meta: Record<string, unknown> = {},
+): Promise<void> {
+  return logActivity(req.user?.id ?? null, action, entityType ?? null, entityId ?? null, meta, req.ip);
 }

@@ -1,9 +1,9 @@
 import express from 'express';
 import { insertRow, one, query } from '../db.js';
-import { logActivity, requireUser } from '../auth.js';
+import { requireUser } from '../auth.js';
 import { notifyUser } from '../notify.js';
 import { escapeLike, fail, now, pageParams, queryString, safeJson, uuid } from '../util.js';
-import { mediaUrl, requireUuidParam } from './helpers.js';
+import { logReq, mediaUrl, requireUuidParam } from './helpers.js';
 
 export const communityRouter = express.Router();
 
@@ -193,7 +193,7 @@ communityRouter.post('/community/posts', async (req, res) => {
     updated_at: ts,
   });
   if (mediaIds.length) await setPostMedia(id, mediaIds, user.id);
-  await logActivity(req, 'post.create', 'post', id, { company_id: companyId });
+  await logReq(req, 'post.create', 'post', id, { company_id: companyId });
   const row = await one(`${POST_SELECT} where p.id = $1`, [id]);
   const mediaMap = await mediaForPosts([id]);
   res.status(201).json({ post: postDto(row!, mediaMap.get(id) ?? [], false, true) });
@@ -211,7 +211,7 @@ communityRouter.patch('/community/posts/:id', async (req, res) => {
   if (!content && mediaIds.length === 0) fail(400, 'Write something or attach media');
   await query('update community_posts set content = $1, updated_at = $2 where id = $3', [content, now(), id]);
   await setPostMedia(id, mediaIds, user.id);
-  await logActivity(req, 'post.edit', 'post', id);
+  await logReq(req, 'post.edit', 'post', id);
   const row = await one(`${POST_SELECT} where p.id = $1`, [id]);
   const mediaMap = await mediaForPosts([id]);
   res.json({ post: postDto(row!, mediaMap.get(id) ?? [], false, true) });
@@ -226,7 +226,7 @@ communityRouter.delete('/community/posts/:id', async (req, res) => {
     fail(403, 'You cannot delete this post');
   }
   await query(`update community_posts set status = 'removed', updated_at = $1 where id = $2`, [now(), id]);
-  await logActivity(req, 'post.delete', 'post', id);
+  await logReq(req, 'post.delete', 'post', id);
   res.json({ ok: true });
 });
 
@@ -247,13 +247,13 @@ communityRouter.post('/community/posts/:id/like', async (req, res) => {
       title: 'New like on your post',
       body: `${user.displayName} liked your post.`,
       link: `/community/${id}`,
-      actorUserId: user.id,
+      actorId: user.id,
     });
     const access = user.companies.find((c) => c.companyId === post!.company_id);
     if (post!.company_id && access) {
-      await logActivity(req, 'post.like', 'post', id, { as_company: access.companyId });
+      await logReq(req, 'post.like', 'post', id, { as_company: access.companyId });
     } else {
-      await logActivity(req, 'post.like', 'post', id);
+      await logReq(req, 'post.like', 'post', id);
     }
   }
   const counts = await recomputePostCounters(id);
@@ -330,16 +330,16 @@ communityRouter.post('/community/posts/:id/comments', async (req, res) => {
   const ts = now();
   await insertRow('post_comments', { id: cid, post_id: id, user_id: user.id, parent_id: parentId, content, is_automated: false, status: 'published', created_at: ts, updated_at: ts });
   if (post!.author_user_id !== user.id) {
-    await notifyUser(post!.author_user_id, { type: 'new_comment', title: 'New comment on your post', body: `${user.displayName}: ${content.slice(0, 120)}`, link: `/community/${id}`, actorUserId: user.id });
+    await notifyUser(post!.author_user_id, { type: 'new_comment', title: 'New comment on your post', body: `${user.displayName}: ${content.slice(0, 120)}`, link: `/community/${id}`, actorId: user.id });
   }
   if (parentId) {
     const parent = await one('select user_id from post_comments where id = $1', [parentId]);
     if (parent && parent.user_id !== user.id && parent.user_id !== post!.author_user_id) {
-      await notifyUser(parent.user_id, { type: 'comment_reply', title: 'New reply to your comment', body: `${user.displayName}: ${content.slice(0, 120)}`, link: `/community/${id}`, actorUserId: user.id });
+      await notifyUser(parent.user_id, { type: 'comment_reply', title: 'New reply to your comment', body: `${user.displayName}: ${content.slice(0, 120)}`, link: `/community/${id}`, actorId: user.id });
     }
   }
   const counts = await recomputePostCounters(id);
-  await logActivity(req, 'comment.create', 'post', id, { comment_id: cid });
+  await logReq(req, 'comment.create', 'post', id, { comment_id: cid });
   const row = await one(
     `select cc.*, pr.display_name as author_name, pr.handle as author_handle, pr.avatar_media_id as author_avatar_media_id
        from post_comments cc join profiles pr on pr.user_id = cc.user_id where cc.id = $1`,
@@ -371,7 +371,7 @@ communityRouter.delete('/community/comments/:id', async (req, res) => {
   if (comment!.user_id !== user.id && !user.isAdmin && !ownsCompany) fail(403, 'You cannot delete this comment');
   await query(`update post_comments set status = 'removed', updated_at = $1 where id = $2`, [now(), id]);
   const counts = await recomputePostCounters(comment!.post_id);
-  await logActivity(req, 'comment.delete', 'comment', id);
+  await logReq(req, 'comment.delete', 'comment', id);
   res.json({ ok: true, ...counts });
 });
 
@@ -414,7 +414,7 @@ communityRouter.post('/community/posts/:id/report', async (req, res) => {
     [uuid(), id, user.id, reason.slice(0, 120), notes],
   );
   if (inserted.length === 0) fail(409, 'You already reported this post. Our moderators are reviewing it.');
-  await logActivity(req, 'post.report', 'post', id, { reason });
+  await logReq(req, 'post.report', 'post', id, { reason });
   res.status(201).json({ ok: true });
 });
 
@@ -439,10 +439,10 @@ communityRouter.post('/follow', async (req, res) => {
         title: 'New follower',
         body: `${user.displayName} started following ${target!.name}.`,
         link: targetType === 'company' ? `/company/${target!.slug}` : `/${targetType === 'artist' ? 'artists' : 'groups'}/${target!.slug}`,
-        actorUserId: user.id,
+        actorId: user.id,
       });
     }
-    await logActivity(req, 'follow.create', targetType, targetId);
+    await logReq(req, 'follow.create', targetType, targetId);
   }
   const followers = await one(`select count(*)::int as c from follows where target_type = $1 and target_id = $2`, [targetType, targetId]);
   res.json({ following: true, followers: followers?.c ?? 0 });
