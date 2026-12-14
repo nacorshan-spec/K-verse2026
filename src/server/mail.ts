@@ -38,7 +38,7 @@ export async function sendMail(input: MailInput): Promise<MailResult> {
   });
 
   if (!config.resendApiKey || !config.emailFrom) {
-    await insertRow('email_outbox', { id: uuid() }).catch(() => undefined);
+    await updateOutbox(outboxId, 'preview', null);
     return { delivered: false, preview: true, outboxId };
   }
 
